@@ -19,7 +19,8 @@ class ServiceSpecificationRepositoryTest {
     @BeforeEach
     void setUp() {
         mockMongoTemplate = Mockito.mock(MongoTemplate.class);
-        repository = new ServiceSpecificationRepository(mockMongoTemplate);
+        // Run the parallel count and results queries on the calling thread.
+        repository = new ServiceSpecificationRepository(mockMongoTemplate, Runnable::run);
     }
 
 //    @Test

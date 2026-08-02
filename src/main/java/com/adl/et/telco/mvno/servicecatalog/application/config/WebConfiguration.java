@@ -1,23 +1,21 @@
 package com.adl.et.telco.mvno.servicecatalog.application.config;
 
 import lombok.extern.slf4j.Slf4j;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
-import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.TaskExecutor;
-import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.scheduling.concurrent.ConcurrentTaskExecutor;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.RequestContextListener;
-import org.springframework.web.util.DefaultUriBuilderFactory;
 
 import java.util.concurrent.Executors;
 
+/**
+ * Web configuration of the service. The pooled {@code RestTemplate} and the {@code queryExecutor}
+ * used by the repositories are contributed by tmf-plugin, only the executor for the asynchronous
+ * calls made by this service is defined here.
+ */
 @Slf4j
 @Configuration
 public class WebConfiguration {
