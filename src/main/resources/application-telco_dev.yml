@@ -1,0 +1,115 @@
+server:
+  port: 31002
+app:
+  host: "a16e44fb0b7e84dc49f57706786481f9-711798147.ap-southeast-1.elb.amazonaws.com"
+  protocol: "http"
+  port: "80"
+  context:
+    absolute: /tmf-api/serviceCatalogManagement/v4
+    relative: /product-catalog-service-catalog-management-service
+  swagger:
+    title: Service Catalog Management
+    description: "TMF API Reference: TMF633 - Service Catalog Management"
+    version: 4.0.0
+log:
+  identifierKey: UUID
+  isDebug: true
+info:
+  app:
+    name :  product-catalog
+    msName : servicecatalogmanagement
+com:
+  adl:
+    dte:
+      plugins:
+        logging:
+          enabled: true
+          level: DEBUG
+        rolling:
+          policy: size
+          size: 100000kb
+        alarming:
+          enabled: true
+        msstat:
+          enabled: false
+spring.data.mongodb:
+  uri: mongodb://adltelco:3ConjXX92EAz@telco-ddb.cluster-cvzpr5ch3n3n.ap-southeast-1.docdb.amazonaws.com:27017/?replicaSet=rs0&readPreference=secondaryPreferred&retryWrites=false
+  database: servicecatalogmanagement
+server.error.include-stacktrace: always
+
+management:
+  health:
+    circuitbreakers:
+      enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
+
+resilience4j.circuitbreaker:
+  configs:
+    default:
+      registerHealthIndicator: true
+      slidingWindowSize: 10
+      automaticTransitionFromOpenToHalfOpenEnabled: true
+      failureRateThreshold: 30
+      minimumNumberOfCalls: 5
+      permittedNumberOfCallsInHalfOpenState: 3
+      waitDurationInOpenState: 5s
+      ignoreExceptions:
+        - com.adl.et.telco.dte.mvno.plugin.tmf.external.exception.AdaptorException
+        - com.adl.et.telco.dte.mvno.plugin.tmf.application.exception.type.ControllerException
+        - com.adl.et.telco.dte.mvno.plugin.tmf.domain.exception.DomainException
+        - com.adl.et.telco.dte.mvno.plugin.tmf.application.exception.type.FilterException
+        - com.adl.et.telco.dte.mvno.plugin.tmf.external.exception.RepositoryException
+        - com.adl.et.telco.dte.mvno.plugin.tmf.external.exception.WebClientException
+  instances:
+    base_query:
+      baseConfig: default
+    base_get:
+      baseConfig: default
+    base_create:
+      baseConfig: default
+    base_patch:
+      baseConfig: default
+    base_delete:
+      baseConfig: default
+
+tmf.event:
+  enabled: false
+  topic: tmf_event_kafka
+
+spring:
+  kafka:
+    auto:
+      create:
+        topics:
+          enable: true
+    listener : 
+      missing-topics-fatal: false
+    topics: tmf_event
+    enabled: true
+    bootstrap-servers: kafka-svc.kafka.svc.cluster.local:9092
+    producer:
+      bootstrap-servers: kafka-svc.kafka.svc.cluster.local:9092
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+  datasource:
+    url: telcords.cvzpr5ch3n3n.ap-southeast-1.rds.amazonaws.com
+    username: adltelco
+    password: 3ConjXX92EAz
+
+tmf:
+  services:
+    apiNotifier:
+      url: "http://product-catalog-apinotifier-service-service.product-catalog.svc.cluster.local:30999/tmf-api/apinotifier/v4"
+
+thread.count.dbapiexecutor: 50
+executor.default.timeout: 10000
+
+billing.service_create.url: http://192.168.0.108:30509/charging-services-syncup-service/adl/et/telco/api/v1.0/syncup-service/service-catalog-management/service
+
+is.enabled.billing.call: true

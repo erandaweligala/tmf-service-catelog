@@ -1,0 +1,36 @@
+server:
+  port: 8085
+base-url:
+  context: /api
+app:
+  host: "http://localhost:8085"
+
+log:
+  identifierKey: UUID
+  isDebug: true
+info:
+  app:
+    name :  base-template
+    msName : base-template
+com:
+  adl:
+    dte:
+      plugins:
+        logging:
+          enabled: true
+          level: DEBUG
+        rolling:
+          policy: size
+          size: 100000kb
+        alarming:
+          enabled: true
+        msstat:
+          enabled: false
+spring.data.mongodb:
+  database: productcatalog
+  host: localhost
+server.error.include-stacktrace: always
+
+tmf.event:
+  enabled: false
+  topic: tmf_event_kafka
