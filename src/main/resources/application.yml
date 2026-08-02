@@ -99,10 +99,9 @@ tmf:
       url: "http://localhost:8094/tmf-api/apiNotifier/v4"
 
 # Web configuration
-rest.pool.maxTotal: 200
-rest.pool.defaultMax: 20
-rest.api.read.timeout: 60000
-rest.api.connection.timeout: 60000
+# Connection pool of the RestTemplate provided by tmf-plugin.
+tmf.http.pool.max-total: 200
+tmf.http.pool.max-per-route: 20
 
 thread.count.dbapiexecutor: 50
 executor.default.timeout: 10000
