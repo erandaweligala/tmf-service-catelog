@@ -31,6 +31,20 @@ These paths are relative to the service root, not to `app.context.absolute`, so 
 Springfox must not be added back. It serves a different, older UI and both libraries register
 resource handlers for the documentation paths.
 
+## Schema validation
+
+The values of the specification characteristics are validated against JSON schemas, and those
+schemas are owned by Product Catalog Management. This service does not store them and does not
+validate on its own: `ProcessorUtils.validateBySchema` posts the document to the schema
+validation API of that service, `POST {productCatalogUrl}/schema/validate`, and turns its answer
+into the validation error reported to the caller.
+
+The base URL is configured with `tmf.services.productCatalog.url` and has to point at the API
+context of the product catalog, for example
+`http://localhost:31001/tmf-api/productCatalogManagement/v4`. Every schema used by this service
+has to be loaded into the product catalog, a schema that is not there is reported as
+`No schema for <type>`.
+
 ## Notes on the tmf-plugin integration
 
 - The repositories extend `AbstractResourceRepository`, which runs the count and the results
