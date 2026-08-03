@@ -106,6 +106,10 @@ tmf:
   services:
     apiNotifier:
       url: "http://product-catalog-apinotifier-service-service.product-catalog.svc.cluster.local:30999/tmf-api/apinotifier/v4"
+    # Product Catalog Management owns the schemas. Characteristic values are validated by its
+    # schema validation API, the URL points at the API context of that service.
+    productCatalog:
+      url: "http://product-catalog-product-catalog-management-service.product-catalog.svc.cluster.local:31001/tmf-api/productCatalogManagement/v4"
 
 thread.count.dbapiexecutor: 50
 executor.default.timeout: 10000

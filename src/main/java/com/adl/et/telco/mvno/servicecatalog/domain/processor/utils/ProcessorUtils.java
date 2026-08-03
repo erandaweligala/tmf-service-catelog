@@ -4,23 +4,16 @@ import com.adl.et.telco.dte.mvno.plugin.tmf.domain.boundary.ResourceRepositoryIn
 import com.adl.et.telco.dte.mvno.plugin.tmf.domain.boundary.UrlResolverAdaptorInterface;
 import com.adl.et.telco.dte.mvno.plugin.tmf.domain.exception.DomainException;
 import com.adl.et.telco.mvno.servicecatalog.domain.boundary.JsonSubResourceRepositoryInterface;
-import com.adl.et.telco.mvno.servicecatalog.domain.boundary.SchemaRepositoryInterface;
+import com.adl.et.telco.mvno.servicecatalog.domain.boundary.SchemaValidationAdaptorInterface;
 import com.adl.et.telco.mvno.servicecatalog.domain.boundary.SubResourceRepositoryInterface;
+import com.adl.et.telco.mvno.servicecatalog.domain.dto.SchemaValidationResult;
 import com.adl.et.telco.mvno.servicecatalog.domain.entities.servicecatalog.BaseSubResourceDocument;
 import com.adl.et.telco.mvno.servicecatalog.domain.entities.servicecatalog.CatalogResourceDocument;
-import com.adl.et.telco.mvno.servicecatalog.domain.entities.servicecatalog.Schema;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.SpecVersion;
-import com.networknt.schema.ValidationMessage;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Component
 public class ProcessorUtils {
@@ -31,15 +24,13 @@ public class ProcessorUtils {
 
     private final ModelMapper mapper;
     private final UrlResolverAdaptorInterface urlResolver;
-    private final SchemaRepositoryInterface schemaRepository;
-    private final ObjectMapper objectMapper;
+    private final SchemaValidationAdaptorInterface schemaValidationAdaptor;
 
     public ProcessorUtils(ModelMapper mapper, UrlResolverAdaptorInterface urlResolver,
-                          SchemaRepositoryInterface schemaRepository, ObjectMapper objectMapper) {
+                          SchemaValidationAdaptorInterface schemaValidationAdaptor) {
         this.mapper = mapper;
         this.urlResolver = urlResolver;
-        this.schemaRepository = schemaRepository;
-        this.objectMapper = objectMapper;
+        this.schemaValidationAdaptor = schemaValidationAdaptor;
     }
 
     public <T extends BaseSubResourceDocument, D extends T> void updateRefAndDocument(List<T> subResources,
@@ -125,41 +116,26 @@ public class ProcessorUtils {
         String type = json.get("@type").toString();
         validateBySchema(json, type);
     }
+
+    /**
+     * Validate a JSON document against the schema of the given type. The schemas live in Product
+     * Catalog Management and the document is validated by the schema validation API of that
+     * service, this catalog does not validate it on its own.
+     *
+     * @param json document to validate.
+     * @param type name of the schema the document is validated against.
+     */
     public void validateBySchema(Map<String, Object> json, String type) {
-        Schema schema = schemaRepository.findOneByName(type)
-                .orElseThrow(() -> new DomainException("No schema for " + type));
-        JsonSchemaFactory schemaFactory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V4);
-        JsonSchema jsonSchema;
-        try {
-            jsonSchema = schemaFactory.getSchema(objectMapper.writeValueAsString(schema.getSchema()));
-        } catch (JsonProcessingException e) {
-            throw new DomainException("Could not read schema");
+
+        SchemaValidationResult result = schemaValidationAdaptor.validate(null, type, json);
+
+        if (!result.isSchemaFound()) {
+            throw new DomainException("No schema for " + type);
         }
-        try {
-            Set<ValidationMessage> errors = jsonSchema
-                    .validate(objectMapper.readTree(objectMapper.writeValueAsString(json)));
-            if (!errors.isEmpty()) {
-                throw new DomainException("Invalid schema with errors : " + formatSchemaErrors(errors));
-            }
-        } catch (JsonProcessingException e) {
-            throw new DomainException("Could not read json");
+
+        if (!result.isValid()) {
+            throw new DomainException("Invalid schema with errors : " + String.join(", ", result.getErrors()));
         }
-    }
-
-    private String formatSchemaErrors(Set<ValidationMessage> validationMessages) {
-
-        StringBuilder stringBuilder = new StringBuilder();
-
-        validationMessages.forEach(validationMessage -> {
-            if (!stringBuilder.toString().isEmpty()) {
-                stringBuilder.append(", ");
-            }
-            stringBuilder.append(validationMessage.getPath());
-            stringBuilder.append(" - ");
-            stringBuilder.append(validationMessage.getMessage());
-        });
-
-        return stringBuilder.toString();
     }
 
 }
