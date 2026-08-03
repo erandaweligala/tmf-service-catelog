@@ -37,7 +37,7 @@ public class SchemaValidationAdaptor implements SchemaValidationAdaptorInterface
 
         this.restClient = restClient;
         this.objectMapper = objectMapper;
-        this.productCatalogUrl = productCatalogUrl;
+        this.productCatalogUrl = normalize(productCatalogUrl);
     }
 
     @Override
@@ -58,7 +58,7 @@ public class SchemaValidationAdaptor implements SchemaValidationAdaptorInterface
         }
 
         SchemaValidationResult result = restClient
-                .postRequest(validationUrl(), body, headers(), SchemaValidationResult.class);
+                .postRequest(productCatalogUrl + VALIDATION_PATH, body, headers(), SchemaValidationResult.class);
 
         if (Objects.isNull(result)) {
             throw new DomainException("No response from the schema validation service for schema " + name,
@@ -68,13 +68,20 @@ public class SchemaValidationAdaptor implements SchemaValidationAdaptorInterface
         return result;
     }
 
-    private String validationUrl() {
+    /**
+     * Strip the surrounding whitespace and the trailing slash of the configured URL. A value that
+     * carries a leading space, which a configuration file or a config map gives away easily, is
+     * encoded to {@code %20http://...} by the RestTemplate and makes every call fail with
+     * "Illegal character in scheme name".
+     *
+     * @param url configured base URL of the product catalog.
+     * @return URL the validation path is appended to.
+     */
+    private static String normalize(String url) {
 
-        String baseUrl = productCatalogUrl.endsWith("/")
-                ? productCatalogUrl.substring(0, productCatalogUrl.length() - 1)
-                : productCatalogUrl;
+        String trimmed = Objects.isNull(url) ? "" : url.trim();
 
-        return baseUrl + VALIDATION_PATH;
+        return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
     }
 
     private HttpHeaders headers() {
