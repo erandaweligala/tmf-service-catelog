@@ -107,6 +107,18 @@ tmf:
 tmf.http.pool.max-total: 200
 tmf.http.pool.max-per-route: 20
 
+# CORS rules applied to every endpoint. Narrow allowed-origins to the origins of the applications
+# that call this service. Patterns are supported, for example https://*.example.com. Credentials
+# are off, turn them on only together with a list of concrete origins.
+cors:
+  allowed-origins: "*"
+  allowed-methods: "GET,POST,PATCH,PUT,DELETE,OPTIONS,HEAD"
+  allowed-headers: "*"
+  # A browser only reads the response headers that are exposed, these two carry the paging counts.
+  exposed-headers: "X-Total-Count,X-Result-Count"
+  allow-credentials: false
+  max-age: 1800
+
 thread.count.dbapiexecutor: 50
 executor.default.timeout: 10000
 
